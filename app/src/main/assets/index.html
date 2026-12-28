@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mi Plata</title>
+<title>Smart Wallet</title>
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:sans-serif;background:#f3f5f2;color:#17231d;padding:16px 16px 40px}
@@ -25,6 +25,7 @@ small{opacity:.75}
 .editar{color:#176b4a}
 dialog{border:0;border-radius:18px;padding:16px;width:90%;margin:auto;background:#f3f5f2}
 .full{width:100%}
+summary{background:#fff;border-radius:18px;padding:16px;margin:22px 0 8px;font-weight:bold}
 .items{margin-top:12px}
 .items .fila{padding:8px 0;border-top:1px solid #e8eeea}
 </style>
@@ -42,12 +43,19 @@ dialog{border:0;border-radius:18px;padding:16px;width:90%;margin:auto;background
     <h2 style="margin-top:0">Editar movimiento</h2>
     <input id="eMonto" inputmode="decimal" placeholder="Monto" required>
     <select id="eCat"></select>
+    <select id="eMoneda"><option value="ARS">Pesos</option><option value="USD">Dólares</option></select>
+    <input id="ePesos" inputmode="decimal" placeholder="Pesos que usaste para comprarlos (opcional)">
     <input id="eNota" placeholder="Detalle (opcional)">
     <input id="eFecha" type="date" required>
     <button class="full">Guardar cambios</button>
     <button type="button" class="full sec" id="eCancelar" style="margin-top:8px">Cancelar</button>
   </form>
 </dialog>
+
+<div class="card">
+  <strong>Mis ahorros</strong>
+  <div class="fila" style="margin-top:8px"><span id="ahARS"></span><span id="ahUSD"></span></div>
+</div>
 
 <h2>Sueldo del mes</h2>
 <form id="fSueldo" class="fila">
@@ -57,9 +65,11 @@ dialog{border:0;border-radius:18px;padding:16px;width:90%;margin:auto;background
 
 <h2>Nuevo movimiento</h2>
 <form id="fMov" class="card">
-  <select id="tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso extra</option></select>
+  <select id="tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso extra</option><option value="ahorro">Ahorro</option></select>
+  <select id="moneda" hidden><option value="ARS">Pesos</option><option value="USD">Dólares</option></select>
   <input id="monto" inputmode="decimal" placeholder="Monto" required>
   <select id="cat"></select>
+  <input id="pesos" inputmode="decimal" placeholder="Pesos que usaste para comprarlos (opcional)" hidden>
   <input id="nota" placeholder="Detalle (opcional)">
   <input id="fecha" type="date" required>
   <button class="full">Agregar</button>
@@ -73,8 +83,10 @@ dialog{border:0;border-radius:18px;padding:16px;width:90%;margin:auto;background
   <button class="full sec">Crear categoría</button>
 </form>
 
-<h2>Movimientos</h2>
-<div id="movs"></div>
+<details>
+  <summary id="resumen">Movimientos</summary>
+  <div id="movs"></div>
+</details>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -117,12 +129,26 @@ function lapiz(x) {
     $('eCat').replaceChildren(...nombres.map(n => el('option', '', n)));
     $('eCat').hidden = x.tipo !== 'gasto';
     $('eCat').value = x.cat;
+    $('eMoneda').hidden = x.tipo !== 'ahorro';
+    $('eMoneda').value = x.moneda || 'ARS';
+    $('ePesos').hidden = x.moneda !== 'USD';
+    $('ePesos').value = x.pesos ? x.pesos.toLocaleString('es-AR') : '';
     $('eMonto').value = x.monto.toLocaleString('es-AR');
     $('eNota').value = x.nota;
     $('eFecha').value = x.fecha;
     $('dEd').showModal();
   };
   return b;
+}
+const dinero = x => x.moneda === 'USD'
+  ? 'US$ ' + x.monto.toLocaleString('es-AR', {minimumFractionDigits: 2}) : plata(x.monto);
+const titulo = x => x.tipo === 'gasto' ? x.cat : x.tipo === 'ahorro' ? 'Ahorro' : 'Ingreso extra';
+const enPesos = x => x.moneda === 'USD' ? x.pesos || 0 : x.monto;
+function campos() {
+  const t = $('tipo').value;
+  $('cat').hidden = t !== 'gasto';
+  $('moneda').hidden = t !== 'ahorro';
+  $('pesos').hidden = t !== 'ahorro' || $('moneda').value !== 'USD';
 }
 function guardar() { localStorage.setItem(CLAVE, JSON.stringify(d)); pintar(); }
 
@@ -134,7 +160,11 @@ function pintar() {
   const ing = sueldo + suma(movs.filter(x => x.tipo === 'ingreso'));
   const gas = suma(movs.filter(x => x.tipo === 'gasto'));
   $('mes').textContent = ver.toLocaleDateString('es-AR', {month: 'long', year: 'numeric'});
-  $('saldo').textContent = plata(ing - gas);
+  $('saldo').textContent = plata(ing - gas - movs.filter(x => x.tipo === 'ahorro').reduce((a, x) => a + enPesos(x), 0));
+  const ahorros = d.movs.filter(x => x.tipo === 'ahorro');
+  $('ahARS').textContent = plata(suma(ahorros.filter(x => x.moneda !== 'USD')));
+  $('ahUSD').textContent = dinero({moneda: 'USD', monto: suma(ahorros.filter(x => x.moneda === 'USD'))});
+  $('resumen').textContent = 'Movimientos (' + movs.length + ')';
   $('ing').textContent = plata(ing);
   $('gas').textContent = plata(gas);
   $('sueldo').value = sueldo ? sueldo.toLocaleString('es-AR') : '';
@@ -174,9 +204,9 @@ function pintar() {
 
   $('movs').replaceChildren(...[...movs].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(x => {
     const card = el('div', 'card fila'), izq = el('div'), der = el('span');
-    izq.append(el('div', '', x.tipo === 'gasto' ? x.cat : 'Ingreso extra'),
+    izq.append(el('div', '', titulo(x)),
       el('small', '', x.fecha.split('-').reverse().join('/') + (x.nota ? ' · ' + x.nota : '')));
-    der.append((x.tipo === 'gasto' ? '−' : '+') + plata(x.monto), lapiz(x),
+    der.append((x.tipo === 'gasto' ? '−' : '+') + dinero(x), lapiz(x),
       borrar('¿Borrar este movimiento?', () => d.movs.splice(d.movs.indexOf(x), 1)));
     card.append(izq, der);
     return card;
@@ -186,16 +216,22 @@ function pintar() {
 
 $('ant').onclick = () => { ver.setMonth(ver.getMonth() - 1); pintar(); };
 $('sig').onclick = () => { ver.setMonth(ver.getMonth() + 1); pintar(); };
-$('tipo').onchange = () => $('cat').hidden = $('tipo').value !== 'gasto';
+$('tipo').onchange = $('moneda').onchange = campos;
+$('eMoneda').onchange = () => $('ePesos').hidden = $('eMoneda').value !== 'USD';
 $('fSueldo').onsubmit = e => { e.preventDefault(); d.sueldos[clave()] = numero($('sueldo').value); guardar(); };
 $('fMov').onsubmit = e => {
   e.preventDefault();
   const monto = numero($('monto').value), tipo = $('tipo').value;
   if (!monto) return alert('Ingresá un monto válido.');
   if (tipo === 'gasto' && !$('cat').value) return alert('Creá una categoría primero.');
-  d.movs.push({tipo, monto, cat: $('cat').value, nota: $('nota').value.trim(), fecha: $('fecha').value});
+  const mov = {tipo, monto, cat: $('cat').value, nota: $('nota').value.trim(), fecha: $('fecha').value};
+  if (tipo === 'ahorro') {
+    mov.moneda = $('moneda').value;
+    if (mov.moneda === 'USD') mov.pesos = numero($('pesos').value);
+  }
+  d.movs.push(mov);
   ver = new Date($('fecha').value.slice(0, 7) + '-01T00:00');
-  $('monto').value = $('nota').value = '';
+  $('monto').value = $('nota').value = $('pesos').value = '';
   guardar();
 };
 $('eCancelar').onclick = () => $('dEd').close();
@@ -205,6 +241,10 @@ $('fEd').onsubmit = e => {
   if (!monto) return alert('Ingresá un monto válido.');
   Object.assign(editando, {monto, nota: $('eNota').value.trim(), fecha: $('eFecha').value});
   if (editando.tipo === 'gasto') editando.cat = $('eCat').value;
+  if (editando.tipo === 'ahorro') {
+    editando.moneda = $('eMoneda').value;
+    editando.pesos = editando.moneda === 'USD' ? numero($('ePesos').value) : 0;
+  }
   $('dEd').close();
   guardar();
 };
