@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Smart Wallet</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Smart Wallet">
+<meta name="theme-color" content="#f3f5f2">
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:sans-serif;background:#f3f5f2;color:#17231d;padding:16px 16px 40px}
@@ -257,6 +262,7 @@ $('fCat').onsubmit = e => {
   guardar();
 };
 pintar();
+if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
