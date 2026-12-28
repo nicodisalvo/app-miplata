@@ -22,6 +22,8 @@ input,select{background:#fff;border:1px solid #d5ddd8;width:100%;margin-bottom:8
 .pasado i{background:#c8462f}
 small{opacity:.75}
 .x{background:none;color:#a33;padding:4px 8px}
+.editar{color:#176b4a}
+dialog{border:0;border-radius:18px;padding:16px;width:90%;margin:auto;background:#f3f5f2}
 .full{width:100%}
 .items{margin-top:12px}
 .items .fila{padding:8px 0;border-top:1px solid #e8eeea}
@@ -34,6 +36,18 @@ small{opacity:.75}
   <small>Saldo disponible</small><b id="saldo"></b>
   <div class="fila"><span>Ingresos <span id="ing"></span></span><span>Gastos <span id="gas"></span></span></div>
 </div>
+
+<dialog id="dEd">
+  <form id="fEd">
+    <h2 style="margin-top:0">Editar movimiento</h2>
+    <input id="eMonto" inputmode="decimal" placeholder="Monto" required>
+    <select id="eCat"></select>
+    <input id="eNota" placeholder="Detalle (opcional)">
+    <input id="eFecha" type="date" required>
+    <button class="full">Guardar cambios</button>
+    <button type="button" class="full sec" id="eCancelar" style="margin-top:8px">Cancelar</button>
+  </form>
+</dialog>
 
 <h2>Sueldo del mes</h2>
 <form id="fSueldo" class="fila">
@@ -92,6 +106,24 @@ function borrar(pregunta, accion) {
   b.onclick = () => { if (confirm(pregunta)) { accion(); guardar(); } };
   return b;
 }
+let editando;
+function lapiz(x) {
+  const b = el('button', 'x editar', '✎');
+  b.setAttribute('aria-label', 'Editar');
+  b.onclick = () => {
+    editando = x;
+    const nombres = d.cats.map(c => c.nombre);
+    if (x.tipo === 'gasto' && !nombres.includes(x.cat)) nombres.push(x.cat);
+    $('eCat').replaceChildren(...nombres.map(n => el('option', '', n)));
+    $('eCat').hidden = x.tipo !== 'gasto';
+    $('eCat').value = x.cat;
+    $('eMonto').value = x.monto.toLocaleString('es-AR');
+    $('eNota').value = x.nota;
+    $('eFecha').value = x.fecha;
+    $('dEd').showModal();
+  };
+  return b;
+}
 function guardar() { localStorage.setItem(CLAVE, JSON.stringify(d)); pintar(); }
 
 function pintar() {
@@ -130,7 +162,7 @@ function pintar() {
       lista.append(...items.map(x => {
         const item = el('div', 'fila'), izq = el('div'), monto = el('span');
         izq.append(el('div', '', x.nota || 'Sin detalle'), el('small', '', x.fecha.split('-').reverse().join('/')));
-        monto.append(plata(x.monto), borrar('¿Borrar este movimiento?', () => d.movs.splice(d.movs.indexOf(x), 1)));
+        monto.append(plata(x.monto), lapiz(x), borrar('¿Borrar este movimiento?', () => d.movs.splice(d.movs.indexOf(x), 1)));
         item.append(izq, monto);
         return item;
       }));
@@ -144,7 +176,7 @@ function pintar() {
     const card = el('div', 'card fila'), izq = el('div'), der = el('span');
     izq.append(el('div', '', x.tipo === 'gasto' ? x.cat : 'Ingreso extra'),
       el('small', '', x.fecha.split('-').reverse().join('/') + (x.nota ? ' · ' + x.nota : '')));
-    der.append((x.tipo === 'gasto' ? '−' : '+') + plata(x.monto),
+    der.append((x.tipo === 'gasto' ? '−' : '+') + plata(x.monto), lapiz(x),
       borrar('¿Borrar este movimiento?', () => d.movs.splice(d.movs.indexOf(x), 1)));
     card.append(izq, der);
     return card;
@@ -164,6 +196,16 @@ $('fMov').onsubmit = e => {
   d.movs.push({tipo, monto, cat: $('cat').value, nota: $('nota').value.trim(), fecha: $('fecha').value});
   ver = new Date($('fecha').value.slice(0, 7) + '-01T00:00');
   $('monto').value = $('nota').value = '';
+  guardar();
+};
+$('eCancelar').onclick = () => $('dEd').close();
+$('fEd').onsubmit = e => {
+  e.preventDefault();
+  const monto = numero($('eMonto').value);
+  if (!monto) return alert('Ingresá un monto válido.');
+  Object.assign(editando, {monto, nota: $('eNota').value.trim(), fecha: $('eFecha').value});
+  if (editando.tipo === 'gasto') editando.cat = $('eCat').value;
+  $('dEd').close();
   guardar();
 };
 $('fCat').onsubmit = e => {
