@@ -23,6 +23,8 @@ input,select{background:#fff;border:1px solid #d5ddd8;width:100%;margin-bottom:8
 small{opacity:.75}
 .x{background:none;color:#a33;padding:4px 8px}
 .full{width:100%}
+.items{margin-top:12px}
+.items .fila{padding:8px 0;border-top:1px solid #e8eeea}
 </style>
 </head>
 <body>
@@ -68,6 +70,7 @@ let d = JSON.parse(localStorage.getItem(CLAVE) || 'null') || {
   cats: ['Alquiler','Comida','Transporte','Servicios','Ocio'].map(n => ({nombre: n, tope: 0}))
 };
 const hoy = new Date();
+const abiertas = new Set();
 let ver = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 
 const dos = n => String(n).padStart(2, '0');
@@ -112,10 +115,28 @@ function pintar() {
     const card = el('div', 'card'), fila = el('div', 'fila'), der = el('span');
     der.append(plata(usado) + (c.tope ? ' / ' + plata(c.tope) : ''),
       borrar('¿Borrar la categoría ' + c.nombre + '?', () => d.cats.splice(i, 1)));
-    fila.append(el('span', '', c.nombre), der);
+    fila.append(el('span', '', (abiertas.has(c.nombre) ? '▾ ' : '▸ ') + c.nombre), der);
     const barra = el('div', 'barra' + (c.tope && usado > c.tope ? ' pasado' : '')), r = el('i');
     r.style.width = Math.min(100, 100 * usado / (c.tope || gas || 1)) + '%';
     barra.append(r); card.append(fila, barra);
+    card.onclick = e => {
+      if (e.target.closest('button, .items')) return;
+      abiertas.has(c.nombre) ? abiertas.delete(c.nombre) : abiertas.add(c.nombre);
+      pintar();
+    };
+    if (abiertas.has(c.nombre)) {
+      const lista = el('div', 'items');
+      const items = movs.filter(x => x.tipo === 'gasto' && x.cat === c.nombre).sort((a, b) => b.fecha.localeCompare(a.fecha));
+      lista.append(...items.map(x => {
+        const item = el('div', 'fila'), izq = el('div'), monto = el('span');
+        izq.append(el('div', '', x.nota || 'Sin detalle'), el('small', '', x.fecha.split('-').reverse().join('/')));
+        monto.append(plata(x.monto), borrar('¿Borrar este movimiento?', () => d.movs.splice(d.movs.indexOf(x), 1)));
+        item.append(izq, monto);
+        return item;
+      }));
+      if (!items.length) lista.append(el('small', '', 'Sin gastos este mes.'));
+      card.append(lista);
+    }
     return card;
   }));
 
