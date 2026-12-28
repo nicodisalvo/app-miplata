@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Plata</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:sans-serif;background:#f3f5f2;color:#17231d;padding:16px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h2{font-size:17px;margin:22px 0 10px}
+button,input,select{font:inherit;border:0;border-radius:12px;padding:12px}
+button{background:#176b4a;color:#fff;font-weight:bold}
+.sec{background:#e1ebe5;color:#176b4a}
+input,select{background:#fff;border:1px solid #d5ddd8;width:100%;margin-bottom:8px}
+.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:8px}
+.saldo{background:#176b4a;color:#fff}
+.saldo b{display:block;font-size:34px;margin:4px 0 10px}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.barra{height:8px;background:#e8eeea;border-radius:8px;margin-top:8px;overflow:hidden}
+.barra i{display:block;height:100%;background:#2e9e6f}
+.pasado i{background:#c8462f}
+small{opacity:.75}
+.x{background:none;color:#a33;padding:4px 8px}
+.full{width:100%}
+</style>
+</head>
+<body>
+<header><button class="sec" id="ant">‹</button><strong id="mes"></strong><button class="sec" id="sig">›</button></header>
+
+<div class="card saldo">
+  <small>Saldo disponible</small><b id="saldo"></b>
+  <div class="fila"><span>Ingresos <span id="ing"></span></span><span>Gastos <span id="gas"></span></span></div>
+</div>
+
+<h2>Sueldo del mes</h2>
+<form id="fSueldo" class="fila">
+  <input id="sueldo" inputmode="decimal" placeholder="Sueldo total" style="margin:0">
+  <button>Guardar</button>
+</form>
+
+<h2>Nuevo movimiento</h2>
+<form id="fMov" class="card">
+  <select id="tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso extra</option></select>
+  <input id="monto" inputmode="decimal" placeholder="Monto" required>
+  <select id="cat"></select>
+  <input id="nota" placeholder="Detalle (opcional)">
+  <input id="fecha" type="date" required>
+  <button class="full">Agregar</button>
+</form>
+
+<h2>Categorías</h2>
+<div id="cats"></div>
+<form id="fCat" class="card">
+  <input id="nombre" placeholder="Nueva categoría" required>
+  <input id="tope" inputmode="decimal" placeholder="Presupuesto mensual (opcional)">
+  <button class="full sec">Crear categoría</button>
+</form>
+
+<h2>Movimientos</h2>
+<div id="movs"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CLAVE = 'miplata';
+let d = JSON.parse(localStorage.getItem(CLAVE) || 'null') || {
+  sueldos: {}, movs: [],
+  cats: ['Alquiler','Comida','Transporte','Servicios','Ocio'].map(n => ({nombre: n, tope: 0}))
+};
+const hoy = new Date();
+let ver = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+
+const dos = n => String(n).padStart(2, '0');
+const clave = () => ver.getFullYear() + '-' + dos(ver.getMonth() + 1);
+const plata = n => n.toLocaleString('es-AR', {style: 'currency', currency: 'ARS'});
+function numero(t) {
+  t = t.replace(/[^\d.,]/g, '');
+  if (!/^\d+\.\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  return Number(t) || 0;
+}
+function el(tag, clase, texto) {
+  const e = document.createElement(tag);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+function borrar(pregunta, accion) {
+  const b = el('button', 'x', '✕');
+  b.onclick = () => { if (confirm(pregunta)) { accion(); guardar(); } };
+  return b;
+}
+function guardar() { localStorage.setItem(CLAVE, JSON.stringify(d)); pintar(); }
+
+function pintar() {
+  const m = clave();
+  const movs = d.movs.filter(x => x.fecha.startsWith(m));
+  const suma = l => l.reduce((a, x) => a + x.monto, 0);
+  const sueldo = d.sueldos[m] || 0;
+  const ing = sueldo + suma(movs.filter(x => x.tipo === 'ingreso'));
+  const gas = suma(movs.filter(x => x.tipo === 'gasto'));
+  $('mes').textContent = ver.toLocaleDateString('es-AR', {month: 'long', year: 'numeric'});
+  $('saldo').textContent = plata(ing - gas);
+  $('ing').textContent = plata(ing);
+  $('gas').textContent = plata(gas);
+  $('sueldo').value = sueldo ? sueldo.toLocaleString('es-AR') : '';
+  $('fecha').value = hoy.getMonth() === ver.getMonth() && hoy.getFullYear() === ver.getFullYear()
+    ? m + '-' + dos(hoy.getDate()) : m + '-01';
+
+  $('cat').replaceChildren(...d.cats.map(c => el('option', '', c.nombre)));
+  $('cats').replaceChildren(...d.cats.map((c, i) => {
+    const usado = suma(movs.filter(x => x.tipo === 'gasto' && x.cat === c.nombre));
+    const card = el('div', 'card'), fila = el('div', 'fila'), der = el('span');
+    der.append(plata(usado) + (c.tope ? ' / ' + plata(c.tope) : ''),
+      borrar('¿Borrar la categoría ' + c.nombre + '?', () => d.cats.splice(i, 1)));
+    fila.append(el('span', '', c.nombre), der);
+    const barra = el('div', 'barra' + (c.tope && usado > c.tope ? ' pasado' : '')), r = el('i');
+    r.style.width = Math.min(100, 100 * usado / (c.tope || gas || 1)) + '%';
+    barra.append(r); card.append(fila, barra);
+    return card;
+  }));
+
+  $('movs').replaceChildren(...[...movs].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(x => {
+    const card = el('div', 'card fila'), izq = el('div'), der = el('span');
+    izq.append(el('div', '', x.tipo === 'gasto' ? x.cat : 'Ingreso extra'),
+      el('small', '', x.fecha.split('-').reverse().join('/') + (x.nota ? ' · ' + x.nota : '')));
+    der.append((x.tipo === 'gasto' ? '−' : '+') + plata(x.monto),
+      borrar('¿Borrar este movimiento?', () => d.movs.splice(d.movs.indexOf(x), 1)));
+    card.append(izq, der);
+    return card;
+  }));
+  if (!movs.length) $('movs').append(el('small', '', 'Todavía no hay movimientos este mes.'));
+}
+
+$('ant').onclick = () => { ver.setMonth(ver.getMonth() - 1); pintar(); };
+$('sig').onclick = () => { ver.setMonth(ver.getMonth() + 1); pintar(); };
+$('tipo').onchange = () => $('cat').hidden = $('tipo').value !== 'gasto';
+$('fSueldo').onsubmit = e => { e.preventDefault(); d.sueldos[clave()] = numero($('sueldo').value); guardar(); };
+$('fMov').onsubmit = e => {
+  e.preventDefault();
+  const monto = numero($('monto').value), tipo = $('tipo').value;
+  if (!monto) return alert('Ingresá un monto válido.');
+  if (tipo === 'gasto' && !$('cat').value) return alert('Creá una categoría primero.');
+  d.movs.push({tipo, monto, cat: $('cat').value, nota: $('nota').value.trim(), fecha: $('fecha').value});
+  ver = new Date($('fecha').value.slice(0, 7) + '-01T00:00');
+  $('monto').value = $('nota').value = '';
+  guardar();
+};
+$('fCat').onsubmit = e => {
+  e.preventDefault();
+  const nombre = $('nombre').value.trim();
+  if (!nombre || d.cats.some(c => c.nombre.toLowerCase() === nombre.toLowerCase())) return alert('Esa categoría ya existe o está vacía.');
+  d.cats.push({nombre, tope: numero($('tope').value)});
+  $('nombre').value = $('tope').value = '';
+  guardar();
+};
+pintar();
+</script>
+</body>
+</html>
