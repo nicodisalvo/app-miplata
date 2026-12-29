@@ -7,8 +7,8 @@ android {
         applicationId 'com.miplata.app'
         minSdk 24
         targetSdk 34
-        versionCode 8
-        versionName '2.2'
+        versionCode 9
+        versionName '2.3'
     }
     // Clave fija para que las actualizaciones se instalen sin borrar los datos.
     signingConfigs {
