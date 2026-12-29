@@ -8,90 +8,104 @@
 <link rel="apple-touch-icon" href="icono.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Smart Wallet">
-<meta name="theme-color" content="#f3f5f2">
+<meta name="theme-color" content="#fbfcfa">
 <style>
-*{box-sizing:border-box;margin:0}
-body{font-family:sans-serif;background:#f3f5f2;color:#17231d;padding:16px 16px 40px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-h2{font-size:17px;margin:22px 0 10px}
-button,input,select{font:inherit;border:0;border-radius:12px;padding:12px}
-button{background:#176b4a;color:#fff;font-weight:bold}
-.sec{background:#e1ebe5;color:#176b4a}
-input,select{background:#fff;border:1px solid #d5ddd8;width:100%;margin-bottom:8px}
-.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:8px}
-.saldo{background:#176b4a;color:#fff}
-.saldo b{display:block;font-size:34px;margin:4px 0 10px}
-.fila{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.barra{height:8px;background:#e8eeea;border-radius:8px;margin-top:8px;overflow:hidden}
-.barra i{display:block;height:100%;background:#2e9e6f}
-.pasado i{background:#c8462f}
-small{opacity:.75}
-.x{background:none;color:#a33;padding:4px 8px}
-.editar{color:#176b4a}
-dialog{border:0;border-radius:18px;padding:16px;width:90%;margin:auto;background:#f3f5f2}
-.full{width:100%}
-summary{background:#fff;border-radius:18px;padding:16px;margin:22px 0 8px;font-weight:bold}
-.items{margin-top:12px}
-.items .fila{padding:8px 0;border-top:1px solid #e8eeea}
+*{box-sizing:border-box;margin:0;font-family:sans-serif}
+[hidden]{display:none!important}
+body{background:#fbfcfa;color:#14241c;padding:16px 20px 120px}
+button,input{font:inherit;color:inherit;border:0;background:none}
+small{color:#6b7b72;font-size:13px}
+#barraMes{display:flex;justify-content:center;align-items:center;gap:12px;color:#6b7b72}
+#barraMes button{font-size:24px;padding:4px 14px}
+.saldo{text-align:center;margin:20px 0}
+.saldo b{display:block;font-size:38px;margin-top:4px}
+.par{display:flex;gap:10px}
+.par div{flex:1;min-width:0;background:#e8f5ec;border-radius:16px;padding:12px}
+.par div+div{background:#fdf1e7}
+.par strong{display:block;margin-top:4px}
+h3{font-size:16px;margin:24px 0 6px}
+.f{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #edf0ed;width:100%;text-align:left}
+.i{flex:none;width:38px;height:38px;border-radius:12px;background:#e8f5ec;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#176b4a}
+.f .medio{flex:1;min-width:0;display:block;overflow-wrap:anywhere}
+.medio small{display:block}
+.barra{display:block;height:6px;background:#e8eeea;border-radius:6px;margin-top:6px;overflow:hidden}
+.barra i{display:block;height:6px;background:#2e9e6f}
+.items{padding-left:50px}
+.link{color:#176b4a;font-weight:bold;padding:16px 0}
+.rojo{color:#b03a2e}
+.campo{width:100%;border:1px solid #dde3de;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff}
+.btn{width:100%;background:#176b4a;color:#fff;border-radius:16px;padding:16px;font-weight:bold}
+nav{position:fixed;bottom:0;left:0;right:0;height:76px;background:#fff;border-top:1px solid #e5e9e5;display:flex;align-items:center}
+nav button{flex:1;font-size:12px;color:#6b7b72;height:100%}
+nav .on{color:#176b4a;font-weight:bold}
+nav #mas{flex:none;width:58px;height:58px;border-radius:50%;background:#176b4a;color:#fff;font-size:32px;margin-top:-34px;border:4px solid #fbfcfa}
+dialog{border:0;border-radius:28px 28px 0 0;padding:20px;width:100%;max-width:100%;max-height:92%;margin:auto 0 0;background:#fff;color:inherit}
+dialog::backdrop{background:rgba(10,25,18,.4)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{padding:9px 14px;border-radius:20px;background:#f0f3f0;font-size:14px}
+.chips button.on{background:#176b4a;color:#fff}
+#monto{width:100%;text-align:center;font-size:40px;font-weight:bold;margin:8px 0 16px;outline:0}
 </style>
 </head>
 <body>
-<header><button class="sec" id="ant">‹</button><strong id="mes"></strong><button class="sec" id="sig">›</button></header>
+<div id="barraMes"><button id="ant" aria-label="Mes anterior">‹</button><span id="mes"></span><button id="sig" aria-label="Mes siguiente">›</button></div>
 
-<div class="card saldo">
-  <small>Saldo disponible</small><b id="saldo"></b>
-  <div class="fila"><span>Ingresos <span id="ing"></span></span><span>Gastos <span id="gas"></span></span></div>
-</div>
+<main id="inicio">
+  <div class="saldo"><small>Disponible</small><b id="saldo"></b><small id="apartado"></small></div>
+  <div class="par"><div><small>Ingresos</small><strong id="ing"></strong></div><div><small>Gastos</small><strong id="gas"></strong></div></div>
+  <h3>Últimos movimientos</h3>
+  <div id="movs"></div>
+  <button class="link" id="todos"></button>
+</main>
 
-<dialog id="dEd">
-  <form id="fEd">
-    <h2 style="margin-top:0">Editar movimiento</h2>
-    <input id="eMonto" inputmode="decimal" placeholder="Monto" required>
-    <select id="eCat"></select>
-    <select id="eMoneda"><option value="ARS">Pesos</option><option value="USD">Dólares</option></select>
-    <input id="ePesos" inputmode="decimal" placeholder="Pesos que usaste para comprarlos (opcional)">
-    <input id="eNota" placeholder="Detalle (opcional)">
-    <input id="eFecha" type="date" required>
-    <button class="full">Guardar cambios</button>
-    <button type="button" class="full sec" id="eCancelar" style="margin-top:8px">Cancelar</button>
+<main id="categorias" hidden>
+  <h3 id="totalCat"></h3>
+  <div id="cats"></div>
+  <button class="link" id="nueva">+ Nueva categoría</button>
+  <form id="fCat" hidden>
+    <input class="campo" id="nombre" placeholder="Nombre" required>
+    <input class="campo" id="tope" inputmode="decimal" placeholder="Presupuesto mensual (opcional)">
+    <button class="btn">Crear categoría</button>
+  </form>
+</main>
+
+<main id="ahorros" hidden>
+  <h3>Total ahorrado</h3>
+  <div class="par"><div><small>Pesos</small><strong id="ahARS"></strong></div><div><small>Dólares</small><strong id="ahUSD"></strong></div></div>
+  <h3>Historial</h3>
+  <div id="ahLista"></div>
+</main>
+
+<main id="ajustes" hidden>
+  <h3>Sueldo del mes</h3>
+  <form id="fSueldo">
+    <input class="campo" id="sueldo" inputmode="decimal" placeholder="Sueldo total">
+    <button class="btn">Guardar sueldo</button>
+  </form>
+</main>
+
+<nav>
+  <button data-v="inicio" class="on">Inicio</button>
+  <button data-v="categorias">Categorías</button>
+  <button id="mas" aria-label="Agregar movimiento">+</button>
+  <button data-v="ahorros">Ahorros</button>
+  <button data-v="ajustes">Ajustes</button>
+</nav>
+
+<dialog id="hoja">
+  <form id="fMov">
+    <div class="chips" id="tipos"></div>
+    <div class="chips" id="monedas"></div>
+    <input id="monto" inputmode="decimal" placeholder="$ 0" aria-label="Monto">
+    <div class="chips" id="catChips"></div>
+    <input class="campo" id="pesos" inputmode="decimal" placeholder="Pesos que usaste (opcional)">
+    <input class="campo" id="nota" placeholder="Detalle (opcional)">
+    <input class="campo" id="fecha" type="date" required aria-label="Fecha">
+    <button class="btn">Guardar</button>
+    <button type="button" class="link rojo" id="eliminar">Eliminar</button>
+    <button type="button" class="link" id="cancelar" style="float:right">Cancelar</button>
   </form>
 </dialog>
-
-<div class="card">
-  <strong>Mis ahorros</strong>
-  <div class="fila" style="margin-top:8px"><span id="ahARS"></span><span id="ahUSD"></span></div>
-</div>
-
-<h2>Sueldo del mes</h2>
-<form id="fSueldo" class="fila">
-  <input id="sueldo" inputmode="decimal" placeholder="Sueldo total" style="margin:0">
-  <button>Guardar</button>
-</form>
-
-<h2>Nuevo movimiento</h2>
-<form id="fMov" class="card">
-  <select id="tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso extra</option><option value="ahorro">Ahorro</option></select>
-  <select id="moneda" hidden><option value="ARS">Pesos</option><option value="USD">Dólares</option></select>
-  <input id="monto" inputmode="decimal" placeholder="Monto" required>
-  <select id="cat"></select>
-  <input id="pesos" inputmode="decimal" placeholder="Pesos que usaste para comprarlos (opcional)" hidden>
-  <input id="nota" placeholder="Detalle (opcional)">
-  <input id="fecha" type="date" required>
-  <button class="full">Agregar</button>
-</form>
-
-<h2>Categorías</h2>
-<div id="cats"></div>
-<form id="fCat" class="card">
-  <input id="nombre" placeholder="Nueva categoría" required>
-  <input id="tope" inputmode="decimal" placeholder="Presupuesto mensual (opcional)">
-  <button class="full sec">Crear categoría</button>
-</form>
-
-<details>
-  <summary id="resumen">Movimientos</summary>
-  <div id="movs"></div>
-</details>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -101,12 +115,18 @@ let d = JSON.parse(localStorage.getItem(CLAVE) || 'null') || {
   cats: ['Alquiler','Comida','Transporte','Servicios','Ocio'].map(n => ({nombre: n, tope: 0}))
 };
 const hoy = new Date();
-const abiertas = new Set();
 let ver = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+let vista = 'inicio', verTodos = false, editando = null, tipo = 'gasto', moneda = 'ARS', cat = '';
+const abiertas = new Set();
 
 const dos = n => String(n).padStart(2, '0');
 const clave = () => ver.getFullYear() + '-' + dos(ver.getMonth() + 1);
-const plata = n => n.toLocaleString('es-AR', {style: 'currency', currency: 'ARS'});
+const plata = n => n.toLocaleString('es-AR', {style: 'currency', currency: 'ARS', minimumFractionDigits: n % 1 ? 2 : 0});
+const dinero = x => x.moneda === 'USD' ? 'US$ ' + x.monto.toLocaleString('es-AR') : plata(x.monto);
+const titulo = x => x.tipo === 'gasto' ? x.cat : x.tipo === 'ahorro' ? 'Ahorro' : 'Ingreso extra';
+const suma = l => l.reduce((a, x) => a + x.monto, 0);
+const porFecha = l => [...l].sort((a, b) => b.fecha.localeCompare(a.fecha));
+const corta = f => f.split('-').reverse().join('/');
 function numero(t) {
   t = t.replace(/[^\d.,]/g, '');
   if (!/^\d+\.\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
@@ -116,142 +136,141 @@ function el(tag, clase, texto) {
   const e = document.createElement(tag);
   if (clase) e.className = clase;
   if (texto !== undefined) e.textContent = texto;
+  if (tag === 'button') e.type = 'button';
   return e;
-}
-function borrar(pregunta, accion) {
-  const b = el('button', 'x', '✕');
-  b.onclick = () => { if (confirm(pregunta)) { accion(); guardar(); } };
-  return b;
-}
-let editando;
-function lapiz(x) {
-  const b = el('button', 'x editar', '✎');
-  b.setAttribute('aria-label', 'Editar');
-  b.onclick = () => {
-    editando = x;
-    const nombres = d.cats.map(c => c.nombre);
-    if (x.tipo === 'gasto' && !nombres.includes(x.cat)) nombres.push(x.cat);
-    $('eCat').replaceChildren(...nombres.map(n => el('option', '', n)));
-    $('eCat').hidden = x.tipo !== 'gasto';
-    $('eCat').value = x.cat;
-    $('eMoneda').hidden = x.tipo !== 'ahorro';
-    $('eMoneda').value = x.moneda || 'ARS';
-    $('ePesos').hidden = x.moneda !== 'USD';
-    $('ePesos').value = x.pesos ? x.pesos.toLocaleString('es-AR') : '';
-    $('eMonto').value = x.monto.toLocaleString('es-AR');
-    $('eNota').value = x.nota;
-    $('eFecha').value = x.fecha;
-    $('dEd').showModal();
-  };
-  return b;
-}
-const dinero = x => x.moneda === 'USD'
-  ? 'US$ ' + x.monto.toLocaleString('es-AR', {minimumFractionDigits: 2}) : plata(x.monto);
-const titulo = x => x.tipo === 'gasto' ? x.cat : x.tipo === 'ahorro' ? 'Ahorro' : 'Ingreso extra';
-const enPesos = x => x.moneda === 'USD' ? x.pesos || 0 : x.monto;
-function campos() {
-  const t = $('tipo').value;
-  $('cat').hidden = t !== 'gasto';
-  $('moneda').hidden = t !== 'ahorro';
-  $('pesos').hidden = t !== 'ahorro' || $('moneda').value !== 'USD';
 }
 function guardar() { localStorage.setItem(CLAVE, JSON.stringify(d)); pintar(); }
 
-function pintar() {
-  const m = clave();
-  const movs = d.movs.filter(x => x.fecha.startsWith(m));
-  const suma = l => l.reduce((a, x) => a + x.monto, 0);
-  const sueldo = d.sueldos[m] || 0;
-  const ing = sueldo + suma(movs.filter(x => x.tipo === 'ingreso'));
-  const gas = suma(movs.filter(x => x.tipo === 'gasto'));
-  $('mes').textContent = ver.toLocaleDateString('es-AR', {month: 'long', year: 'numeric'});
-  $('saldo').textContent = plata(ing - gas - movs.filter(x => x.tipo === 'ahorro').reduce((a, x) => a + enPesos(x), 0));
-  const ahorros = d.movs.filter(x => x.tipo === 'ahorro');
-  $('ahARS').textContent = plata(suma(ahorros.filter(x => x.moneda !== 'USD')));
-  $('ahUSD').textContent = dinero({moneda: 'USD', monto: suma(ahorros.filter(x => x.moneda === 'USD'))});
-  $('resumen').textContent = 'Movimientos (' + movs.length + ')';
-  $('ing').textContent = plata(ing);
-  $('gas').textContent = plata(gas);
-  $('sueldo').value = sueldo ? sueldo.toLocaleString('es-AR') : '';
-  $('fecha').value = hoy.getMonth() === ver.getMonth() && hoy.getFullYear() === ver.getFullYear()
-    ? m + '-' + dos(hoy.getDate()) : m + '-01';
-
-  $('cat').replaceChildren(...d.cats.map(c => el('option', '', c.nombre)));
-  $('cats').replaceChildren(...d.cats.map((c, i) => {
-    const usado = suma(movs.filter(x => x.tipo === 'gasto' && x.cat === c.nombre));
-    const card = el('div', 'card'), fila = el('div', 'fila'), der = el('span');
-    der.append(plata(usado) + (c.tope ? ' / ' + plata(c.tope) : ''),
-      borrar('¿Borrar la categoría ' + c.nombre + '?', () => d.cats.splice(i, 1)));
-    fila.append(el('span', '', (abiertas.has(c.nombre) ? '▾ ' : '▸ ') + c.nombre), der);
-    const barra = el('div', 'barra' + (c.tope && usado > c.tope ? ' pasado' : '')), r = el('i');
-    r.style.width = Math.min(100, 100 * usado / (c.tope || gas || 1)) + '%';
-    barra.append(r); card.append(fila, barra);
-    card.onclick = e => {
-      if (e.target.closest('button, .items')) return;
-      abiertas.has(c.nombre) ? abiertas.delete(c.nombre) : abiertas.add(c.nombre);
-      pintar();
-    };
-    if (abiertas.has(c.nombre)) {
-      const lista = el('div', 'items');
-      const items = movs.filter(x => x.tipo === 'gasto' && x.cat === c.nombre).sort((a, b) => b.fecha.localeCompare(a.fecha));
-      lista.append(...items.map(x => {
-        const item = el('div', 'fila'), izq = el('div'), monto = el('span');
-        izq.append(el('div', '', x.nota || 'Sin detalle'), el('small', '', x.fecha.split('-').reverse().join('/')));
-        monto.append(plata(x.monto), lapiz(x), borrar('¿Borrar este movimiento?', () => d.movs.splice(d.movs.indexOf(x), 1)));
-        item.append(izq, monto);
-        return item;
-      }));
-      if (!items.length) lista.append(el('small', '', 'Sin gastos este mes.'));
-      card.append(lista);
-    }
-    return card;
-  }));
-
-  $('movs').replaceChildren(...[...movs].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(x => {
-    const card = el('div', 'card fila'), izq = el('div'), der = el('span');
-    izq.append(el('div', '', titulo(x)),
-      el('small', '', x.fecha.split('-').reverse().join('/') + (x.nota ? ' · ' + x.nota : '')));
-    der.append((x.tipo === 'gasto' ? '−' : '+') + dinero(x), lapiz(x),
-      borrar('¿Borrar este movimiento?', () => d.movs.splice(d.movs.indexOf(x), 1)));
-    card.append(izq, der);
-    return card;
-  }));
-  if (!movs.length) $('movs').append(el('small', '', 'Todavía no hay movimientos este mes.'));
+function fila(x) {
+  const b = el('button', 'f'), medio = el('span', 'medio', titulo(x));
+  medio.append(el('small', '', corta(x.fecha) + (x.nota ? ' · ' + x.nota : '')));
+  b.append(el('span', 'i', titulo(x)[0].toUpperCase()), medio,
+    el('span', '', (x.tipo === 'gasto' ? '−' : '+') + dinero(x)));
+  b.onclick = () => abrir(x);
+  return b;
+}
+function llenar(id, lista, vacio) {
+  $(id).replaceChildren(...lista.map(fila));
+  if (!lista.length) $(id).append(el('small', '', vacio));
 }
 
+function pintar() {
+  const m = clave();
+  const movs = porFecha(d.movs.filter(x => x.fecha.startsWith(m)));
+  const de = t => movs.filter(x => x.tipo === t);
+  const ing = (d.sueldos[m] || 0) + suma(de('ingreso'));
+  const gas = suma(de('gasto'));
+  const apartado = de('ahorro').reduce((a, x) => a + (x.moneda === 'USD' ? x.pesos || 0 : x.monto), 0);
+  const nombreMes = ver.toLocaleDateString('es-AR', {month: 'long', year: 'numeric'});
+  $('mes').textContent = nombreMes[0].toUpperCase() + nombreMes.slice(1);
+  $('saldo').textContent = plata(ing - gas - apartado);
+  $('apartado').textContent = apartado ? 'Apartaste ' + plata(apartado) + ' en ahorros' : '';
+  $('ing').textContent = plata(ing);
+  $('gas').textContent = plata(gas);
+  llenar('movs', verTodos ? movs : movs.slice(0, 3), 'Tocá + para cargar el primero.');
+  $('todos').hidden = movs.length <= 3;
+  $('todos').textContent = verTodos ? 'Ver menos' : 'Ver todos (' + movs.length + ')';
+
+  $('totalCat').textContent = 'Gastaste ' + plata(gas);
+  $('cats').replaceChildren(...d.cats.map(c => {
+    const items = de('gasto').filter(x => x.cat === c.nombre), usado = suma(items);
+    const caja = el('div'), b = el('button', 'f'), medio = el('span', 'medio', c.nombre);
+    const barra = el('span', 'barra'), r = el('i');
+    r.style.width = Math.min(100, 100 * usado / (c.tope || gas || 1)) + '%';
+    if (c.tope && usado >= c.tope * .8) r.style.background = usado > c.tope ? '#c8462f' : '#e3a21a';
+    barra.append(r); medio.append(barra);
+    if (c.tope) medio.append(el('small', '', 'Presupuesto ' + plata(c.tope)));
+    b.append(el('span', 'i', c.nombre[0].toUpperCase()), medio, el('span', '', plata(usado)));
+    b.onclick = () => { abiertas.has(c.nombre) ? abiertas.delete(c.nombre) : abiertas.add(c.nombre); pintar(); };
+    caja.append(b);
+    if (abiertas.has(c.nombre)) {
+      const dentro = el('div', 'items');
+      dentro.append(...items.map(fila));
+      if (!items.length) dentro.append(el('small', '', 'Sin gastos este mes.'));
+      const x = el('button', 'link rojo', 'Borrar categoría');
+      x.onclick = () => { if (confirm('¿Borrar la categoría ' + c.nombre + '?')) { d.cats.splice(d.cats.indexOf(c), 1); guardar(); } };
+      dentro.append(el('br'), x);
+      caja.append(dentro);
+    }
+    return caja;
+  }));
+
+  const ah = d.movs.filter(x => x.tipo === 'ahorro');
+  $('ahARS').textContent = plata(suma(ah.filter(x => x.moneda !== 'USD')));
+  $('ahUSD').textContent = dinero({moneda: 'USD', monto: suma(ah.filter(x => x.moneda === 'USD'))});
+  llenar('ahLista', porFecha(ah), 'Todavía no cargaste ahorros.');
+  $('sueldo').value = d.sueldos[m] ? d.sueldos[m].toLocaleString('es-AR') : '';
+}
+
+function chips(id, opciones, elegido, alTocar) {
+  $(id).replaceChildren(...opciones.map(([valor, texto]) => {
+    const b = el('button', valor === elegido ? 'on' : '', texto);
+    b.onclick = () => { alTocar(valor); hoja(); };
+    return b;
+  }));
+}
+function hoja() {
+  chips('tipos', [['gasto','Gasto'],['ingreso','Ingreso'],['ahorro','Ahorro']], tipo, v => tipo = v);
+  chips('monedas', [['ARS','Pesos'],['USD','Dólares']], moneda, v => moneda = v);
+  const nombres = d.cats.map(c => c.nombre);
+  if (editando && editando.tipo === 'gasto' && !nombres.includes(editando.cat)) nombres.push(editando.cat);
+  chips('catChips', nombres.map(n => [n, n]), cat, v => cat = v);
+  $('monedas').hidden = tipo !== 'ahorro';
+  $('catChips').hidden = tipo !== 'gasto';
+  $('pesos').hidden = tipo !== 'ahorro' || moneda !== 'USD';
+  $('monto').placeholder = tipo === 'ahorro' && moneda === 'USD' ? 'US$ 0' : '$ 0';
+}
+function abrir(x) {
+  editando = x || null;
+  tipo = x ? x.tipo : vista === 'ahorros' ? 'ahorro' : 'gasto';
+  moneda = x && x.moneda || 'ARS';
+  cat = x && x.cat || d.cats[0]?.nombre || '';
+  $('monto').value = x ? x.monto.toLocaleString('es-AR') : '';
+  $('pesos').value = x && x.pesos ? x.pesos.toLocaleString('es-AR') : '';
+  $('nota').value = x ? x.nota : '';
+  const esteMes = clave() === hoy.getFullYear() + '-' + dos(hoy.getMonth() + 1);
+  $('fecha').value = x ? x.fecha : clave() + '-' + (esteMes ? dos(hoy.getDate()) : '01');
+  $('eliminar').hidden = !x;
+  hoja();
+  $('hoja').showModal();
+}
+
+document.querySelectorAll('nav [data-v]').forEach(b => b.onclick = () => {
+  vista = b.dataset.v;
+  document.querySelectorAll('main').forEach(s => s.hidden = s.id !== vista);
+  document.querySelectorAll('nav [data-v]').forEach(o => o.classList.toggle('on', o === b));
+  $('barraMes').hidden = vista === 'ahorros';
+  scrollTo(0, 0);
+});
+$('mas').onclick = () => abrir();
+$('cancelar').onclick = () => $('hoja').close();
+$('eliminar').onclick = () => {
+  if (!confirm('¿Borrar este movimiento?')) return;
+  d.movs.splice(d.movs.indexOf(editando), 1);
+  $('hoja').close(); guardar();
+};
+$('todos').onclick = () => { verTodos = !verTodos; pintar(); };
+$('nueva').onclick = () => $('fCat').hidden = !$('fCat').hidden;
 $('ant').onclick = () => { ver.setMonth(ver.getMonth() - 1); pintar(); };
 $('sig').onclick = () => { ver.setMonth(ver.getMonth() + 1); pintar(); };
-$('tipo').onchange = $('moneda').onchange = campos;
-$('eMoneda').onchange = () => $('ePesos').hidden = $('eMoneda').value !== 'USD';
-$('fSueldo').onsubmit = e => { e.preventDefault(); d.sueldos[clave()] = numero($('sueldo').value); guardar(); };
+$('fSueldo').onsubmit = e => {
+  e.preventDefault();
+  d.sueldos[clave()] = numero($('sueldo').value);
+  guardar(); alert('Sueldo guardado.');
+};
 $('fMov').onsubmit = e => {
   e.preventDefault();
-  const monto = numero($('monto').value), tipo = $('tipo').value;
+  const monto = numero($('monto').value);
   if (!monto) return alert('Ingresá un monto válido.');
-  if (tipo === 'gasto' && !$('cat').value) return alert('Creá una categoría primero.');
-  const mov = {tipo, monto, cat: $('cat').value, nota: $('nota').value.trim(), fecha: $('fecha').value};
+  if (tipo === 'gasto' && !cat) return alert('Creá una categoría primero.');
+  const mov = {tipo, monto, cat: tipo === 'gasto' ? cat : '', nota: $('nota').value.trim(), fecha: $('fecha').value};
   if (tipo === 'ahorro') {
-    mov.moneda = $('moneda').value;
-    if (mov.moneda === 'USD') mov.pesos = numero($('pesos').value);
+    mov.moneda = moneda;
+    if (moneda === 'USD') mov.pesos = numero($('pesos').value);
   }
-  d.movs.push(mov);
-  ver = new Date($('fecha').value.slice(0, 7) + '-01T00:00');
-  $('monto').value = $('nota').value = $('pesos').value = '';
-  guardar();
-};
-$('eCancelar').onclick = () => $('dEd').close();
-$('fEd').onsubmit = e => {
-  e.preventDefault();
-  const monto = numero($('eMonto').value);
-  if (!monto) return alert('Ingresá un monto válido.');
-  Object.assign(editando, {monto, nota: $('eNota').value.trim(), fecha: $('eFecha').value});
-  if (editando.tipo === 'gasto') editando.cat = $('eCat').value;
-  if (editando.tipo === 'ahorro') {
-    editando.moneda = $('eMoneda').value;
-    editando.pesos = editando.moneda === 'USD' ? numero($('ePesos').value) : 0;
-  }
-  $('dEd').close();
-  guardar();
+  if (editando) d.movs[d.movs.indexOf(editando)] = mov; else d.movs.push(mov);
+  ver = new Date(mov.fecha.slice(0, 7) + '-01T00:00');
+  $('hoja').close(); guardar();
 };
 $('fCat').onsubmit = e => {
   e.preventDefault();
@@ -259,6 +278,7 @@ $('fCat').onsubmit = e => {
   if (!nombre || d.cats.some(c => c.nombre.toLowerCase() === nombre.toLowerCase())) return alert('Esa categoría ya existe o está vacía.');
   d.cats.push({nombre, tope: numero($('tope').value)});
   $('nombre').value = $('tope').value = '';
+  $('fCat').hidden = true;
   guardar();
 };
 pintar();
