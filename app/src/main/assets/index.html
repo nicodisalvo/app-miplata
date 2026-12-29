@@ -37,7 +37,9 @@ h3{font-size:16px;margin:24px 0 6px}
 .btn{width:100%;background:#176b4a;color:#fff;border-radius:16px;padding:16px;font-weight:bold}
 nav{position:fixed;bottom:0;left:0;right:0;height:76px;background:#fff;border-top:1px solid #e5e9e5;display:flex;align-items:center}
 nav button{flex:1;font-size:12px;color:#6b7b72;height:100%}
-nav svg{display:block;width:24px;height:24px;margin:0 auto 4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#engranaje{position:absolute;top:14px;right:12px;padding:8px;color:#6b7b72}
+#engranaje.on{color:#176b4a}
+#engranaje svg,nav svg{display:block;width:24px;height:24px;margin:0 auto 4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav .on{color:#176b4a;font-weight:bold}
 nav #mas{flex:none;width:58px;height:58px;border-radius:50%;background:#176b4a;color:#fff;font-size:32px;margin-top:-34px;border:4px solid #fbfcfa}
 dialog{border:0;border-radius:28px 28px 0 0;padding:20px;width:100%;max-width:100%;max-height:92%;margin:auto 0 0;background:#fff;color:inherit}
@@ -45,7 +47,7 @@ dialog::backdrop{background:rgba(10,25,18,.4)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chips button{padding:9px 14px;border-radius:20px;background:#f0f3f0;font-size:14px}
 .chips button.on{background:#176b4a;color:#fff}
-#monto{width:100%;text-align:center;font-size:40px;font-weight:bold;margin:8px 0 16px;outline:0}
+#monto,.grande{width:100%;text-align:center;font-size:40px;font-weight:bold;margin:8px 0 16px;outline:0}
 body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}
 button{transition:transform .25s cubic-bezier(.32,.72,0,1),background-color .25s,color .25s,opacity .25s;touch-action:manipulation}
 button:active{transform:scale(.96);opacity:.75}
@@ -62,6 +64,7 @@ dialog.saliendo::backdrop{animation:aparecer .28s ease reverse forwards}
 </style>
 </head>
 <body>
+<button id="engranaje" data-v="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/><circle cx="12" cy="12" r="7"/></svg></button>
 <div id="barraMes"><button id="ant" aria-label="Mes anterior">‹</button><span id="mes"></span><button id="sig" aria-label="Mes siguiente">›</button></div>
 
 <main id="inicio">
@@ -83,6 +86,30 @@ dialog.saliendo::backdrop{animation:aparecer .28s ease reverse forwards}
   </form>
 </main>
 
+<main id="casa" hidden>
+  <form id="entrar">
+    <h3>Gastos de la casa</h3>
+    <p style="margin-bottom:12px"><small>Entrá con tu usuario para verlos y cargarlos.</small></p>
+    <input class="campo" id="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input class="campo" id="clave" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <button class="btn">Entrar</button>
+    <p class="rojo" id="errorEntrar" style="margin-top:10px"></p>
+  </form>
+  <div id="panelCasa" hidden>
+    <div class="saldo"><small>Gastos de la casa</small><b id="totalCasa"></b><small id="estadoCasa"></small></div>
+    <div class="par" id="socios"></div>
+    <h3>Por categoría</h3>
+    <div id="catsCasa"></div>
+    <button class="link" id="nuevaCasa">+ Nueva categoría</button>
+    <form id="fCatCasa" hidden>
+      <input class="campo" id="nombreCasa" placeholder="Nombre" required>
+      <button class="btn">Crear categoría</button>
+    </form>
+    <div><button class="link" id="verMovsCasa"></button></div>
+    <div id="movsCasa" hidden></div>
+  </div>
+</main>
+
 <main id="ahorros" hidden>
   <h3>Total ahorrado</h3>
   <div class="par"><div><small>Pesos</small><strong id="ahARS"></strong></div><div><small>Dólares</small><strong id="ahUSD"></strong></div></div>
@@ -96,14 +123,19 @@ dialog.saliendo::backdrop{animation:aparecer .28s ease reverse forwards}
     <input class="campo" id="sueldo" inputmode="decimal" placeholder="Sueldo total">
     <button class="btn">Guardar sueldo</button>
   </form>
+  <div id="cuenta" hidden>
+    <h3>Casa</h3>
+    <small id="quienSoy"></small><br>
+    <button class="link rojo" id="salir">Cerrar sesión</button>
+  </div>
 </main>
 
 <nav>
   <button data-v="inicio" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Inicio</button>
   <button data-v="categorias"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Categorías</button>
   <button id="mas" aria-label="Agregar movimiento">+</button>
+  <button data-v="casa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6"/></svg>Casa</button>
   <button data-v="ahorros"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Ahorros</button>
-  <button data-v="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Ajustes</button>
 </nav>
 
 <dialog id="hoja">
@@ -121,14 +153,27 @@ dialog.saliendo::backdrop{animation:aparecer .28s ease reverse forwards}
   </form>
 </dialog>
 
+<dialog id="hojaDeCasa">
+  <form id="fCasa">
+    <h3 style="margin-top:0">Gasto de la casa</h3>
+    <input class="grande" id="montoCasa" inputmode="decimal" placeholder="$ 0" aria-label="Monto">
+    <div class="chips" id="chipsCasa"></div>
+    <input class="campo" id="notaCasa" placeholder="Detalle (ej. supermercado)">
+    <input class="campo" id="fechaCasa" type="date" required aria-label="Fecha">
+    <button class="btn">Guardar</button>
+    <button type="button" class="link rojo" id="eliminarCasa">Eliminar</button>
+    <button type="button" class="link" id="cancelarCasa" style="float:right">Cancelar</button>
+  </form>
+</dialog>
+
 <script>
 const $ = id => document.getElementById(id);
 const CURVA = 'cubic-bezier(.32,.72,0,1)';
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const animar = (e, cuadros, ms = 380) => e.animate(cuadros, {duration: quieto ? 1 : ms, easing: CURVA});
 const entrar = (e, x, y) => animar(e, [{opacity: 0, transform: `translate(${x}px,${y}px)`}, {opacity: 1, transform: 'none'}]);
-function cerrar() {
-  const h = $('hoja');
+function cerrar(id = 'hoja') {
+  const h = $(id);
   if (h.classList.contains('saliendo')) return;
   h.classList.add('saliendo');
   setTimeout(() => { h.close(); h.classList.remove('saliendo'); }, quieto ? 1 : 280);
@@ -224,6 +269,7 @@ function pintar() {
   $('ahUSD').textContent = dinero({moneda: 'USD', monto: suma(ah.filter(x => x.moneda === 'USD'))});
   llenar('ahLista', porFecha(ah), 'Todavía no cargaste ahorros.');
   $('sueldo').value = d.sueldos[m] ? d.sueldos[m].toLocaleString('es-AR') : '';
+  if (window.casaLista) pintarCasa();
 }
 
 function alternar(nombre) {
@@ -273,20 +319,21 @@ function abrir(x) {
   $('hoja').showModal();
 }
 
-document.querySelectorAll('nav [data-v]').forEach(b => b.onclick = () => {
+const ORDEN = ['inicio', 'categorias', 'casa', 'ahorros', 'ajustes'];
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
   if (b.dataset.v === vista) return;
-  const orden = [...document.querySelectorAll('nav [data-v]')].map(o => o.dataset.v);
-  const lado = orden.indexOf(b.dataset.v) > orden.indexOf(vista) ? 1 : -1;
+  const lado = ORDEN.indexOf(b.dataset.v) > ORDEN.indexOf(vista) ? 1 : -1;
   vista = b.dataset.v;
   entrar($(vista), 60 * lado, 0);
   document.querySelectorAll('main').forEach(s => s.hidden = s.id !== vista);
-  document.querySelectorAll('nav [data-v]').forEach(o => o.classList.toggle('on', o === b));
+  document.querySelectorAll('[data-v]').forEach(o => o.classList.toggle('on', o === b));
   $('barraMes').hidden = vista === 'ahorros';
   scrollTo(0, 0);
+  if (vista === 'casa') sincronizar();
 });
 let inicioToque = null;
 document.addEventListener('touchstart', e => {
-  inicioToque = e.touches.length === 1 && !$('hoja').open && !e.target.closest('input') ? e.touches[0] : null;
+  inicioToque = e.touches.length === 1 && !document.querySelector('dialog[open]') && !e.target.closest('input') ? e.touches[0] : null;
 }, {passive: true});
 document.addEventListener('touchend', e => {
   if (!inicioToque) return;
@@ -294,11 +341,11 @@ document.addEventListener('touchend', e => {
   const dy = e.changedTouches[0].clientY - inicioToque.clientY;
   inicioToque = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
-  const tabs = [...document.querySelectorAll('nav [data-v]')];
-  tabs[tabs.findIndex(b => b.dataset.v === vista) + (dx < 0 ? 1 : -1)]?.click();
+  const destino = ORDEN[ORDEN.indexOf(vista) + (dx < 0 ? 1 : -1)];
+  if (destino) document.querySelector(`[data-v="${destino}"]`).click();
 }, {passive: true});
-$('mas').onclick = () => abrir();
-$('hoja').addEventListener('cancel', e => { e.preventDefault(); cerrar(); });
+$('mas').onclick = () => vista !== 'casa' ? abrir() : sesion ? abrirCasa() : $('email').focus();
+document.querySelectorAll('dialog').forEach(h => h.addEventListener('cancel', e => { e.preventDefault(); cerrar(h.id); }));
 $('cancelar').onclick = () => cerrar();
 $('eliminar').onclick = () => {
   if (!confirm('¿Borrar este movimiento?')) return;
@@ -340,5 +387,7 @@ $('fCat').onsubmit = e => {
 pintar();
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
+<script src="casa.js"></script>
+<script>window.casaLista = true;</script>
 </body>
 </html>
