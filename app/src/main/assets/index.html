@@ -39,6 +39,8 @@ nav{position:fixed;bottom:0;left:0;right:0;height:76px;background:#fff;border-to
 nav button{flex:1;font-size:12px;color:#6b7b72;height:100%}
 #engranaje{position:absolute;top:14px;right:12px;padding:8px;color:#6b7b72}
 #engranaje.on{color:#176b4a}
+#ojo{position:absolute;top:14px;left:12px;padding:8px;color:#6b7b72}
+#ojo svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #engranaje svg,nav svg{display:block;width:24px;height:24px;margin:0 auto 4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav .on{color:#176b4a;font-weight:bold}
 nav #mas{flex:none;width:58px;height:58px;border-radius:50%;background:#176b4a;color:#fff;font-size:32px;margin-top:-34px;border:4px solid #fbfcfa}
@@ -64,6 +66,7 @@ dialog.saliendo::backdrop{animation:aparecer .28s ease reverse forwards}
 </style>
 </head>
 <body>
+<button id="ojo"></button>
 <button id="engranaje" data-v="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/><circle cx="12" cy="12" r="7"/></svg></button>
 <div id="barraMes"><button id="ant" aria-label="Mes anterior">‹</button><span id="mes"></span><button id="sig" aria-label="Mes siguiente">›</button></div>
 
@@ -191,7 +194,9 @@ const abiertas = new Set();
 const dos = n => String(n).padStart(2, '0');
 const clave = () => ver.getFullYear() + '-' + dos(ver.getMonth() + 1);
 const plata = n => n.toLocaleString('es-AR', {style: 'currency', currency: 'ARS', minimumFractionDigits: n % 1 ? 2 : 0});
-const dinero = x => x.moneda === 'USD' ? 'US$ ' + x.monto.toLocaleString('es-AR') : plata(x.monto);
+let oculto = localStorage.getItem('oculto') === '1';
+const mia = n => oculto ? '$ ****' : plata(n);
+const dinero = x => x.moneda === 'USD' ? 'US$ ' + (oculto ? '****' : x.monto.toLocaleString('es-AR')) : mia(x.monto);
 const titulo = x => x.tipo === 'gasto' ? x.cat : x.tipo === 'ahorro' ? 'Ahorro' : 'Ingreso extra';
 const suma = l => l.reduce((a, x) => a + x.monto, 0);
 const porFecha = l => [...l].sort((a, b) => b.fecha.localeCompare(a.fecha));
@@ -232,15 +237,15 @@ function pintar() {
   const apartado = de('ahorro').reduce((a, x) => a + (x.moneda === 'USD' ? x.pesos || 0 : x.monto), 0);
   const nombreMes = ver.toLocaleDateString('es-AR', {month: 'long', year: 'numeric'});
   $('mes').textContent = nombreMes[0].toUpperCase() + nombreMes.slice(1);
-  $('saldo').textContent = plata(ing - gas - apartado);
-  $('apartado').textContent = apartado ? 'Apartaste ' + plata(apartado) + ' en ahorros' : '';
-  $('ing').textContent = plata(ing);
-  $('gas').textContent = plata(gas);
+  $('saldo').textContent = mia(ing - gas - apartado);
+  $('apartado').textContent = apartado ? 'Apartaste ' + mia(apartado) + ' en ahorros' : '';
+  $('ing').textContent = mia(ing);
+  $('gas').textContent = mia(gas);
   llenar('movs', verTodos ? movs : movs.slice(0, 3), 'Tocá + para cargar el primero.');
   $('todos').hidden = movs.length <= 3;
   $('todos').textContent = verTodos ? 'Ver menos' : 'Ver todos (' + movs.length + ')';
 
-  $('totalCat').textContent = 'Gastaste ' + plata(gas);
+  $('totalCat').textContent = 'Gastaste ' + mia(gas);
   $('cats').replaceChildren(...d.cats.map(c => {
     const items = de('gasto').filter(x => x.cat === c.nombre), usado = suma(items);
     const caja = el('div'), b = el('button', 'f'), medio = el('span', 'medio', c.nombre);
@@ -248,8 +253,8 @@ function pintar() {
     r.style.width = Math.min(100, 100 * usado / (c.tope || gas || 1)) + '%';
     if (c.tope && usado >= c.tope * .8) r.style.background = usado > c.tope ? '#c8462f' : '#e3a21a';
     barra.append(r); medio.append(barra);
-    if (c.tope) medio.append(el('small', '', 'Presupuesto ' + plata(c.tope)));
-    b.append(el('span', 'i', c.nombre[0].toUpperCase()), medio, el('span', '', plata(usado)));
+    if (c.tope) medio.append(el('small', '', 'Presupuesto ' + mia(c.tope)));
+    b.append(el('span', 'i', c.nombre[0].toUpperCase()), medio, el('span', '', mia(usado)));
     b.onclick = () => alternar(c.nombre);
     caja.append(b);
     if (abiertas.has(c.nombre)) {
@@ -268,9 +273,10 @@ function pintar() {
   }));
 
   const ah = d.movs.filter(x => x.tipo === 'ahorro');
-  $('ahARS').textContent = plata(suma(ah.filter(x => x.moneda !== 'USD')));
+  $('ahARS').textContent = mia(suma(ah.filter(x => x.moneda !== 'USD')));
   $('ahUSD').textContent = dinero({moneda: 'USD', monto: suma(ah.filter(x => x.moneda === 'USD'))});
   llenar('ahLista', porFecha(ah), 'Todavía no cargaste ahorros.');
+  $('sueldo').type = oculto ? 'password' : 'text';
   $('sueldo').value = d.sueldos[m] ? d.sueldos[m].toLocaleString('es-AR') : '';
   if (window.casaLista) pintarCasa();
 }
@@ -343,6 +349,7 @@ document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-v]').forEach(o => o.classList.toggle('on', o === b));
   $('barraMes').hidden = vista === 'ahorros';
   scrollTo(0, 0);
+  $('ojo').hidden = vista === 'casa';
   if (vista === 'casa') sincronizar();
 });
 let inicioToque = null;
@@ -358,6 +365,16 @@ document.addEventListener('touchend', e => {
   const destino = ORDEN[ORDEN.indexOf(vista) + (dx < 0 ? 1 : -1)];
   if (destino) document.querySelector(`[data-v="${destino}"]`).click();
 }, {passive: true});
+function pintarOjo() {
+  $('ojo').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (oculto ? '<path d="M4 4l16 16"/>' : '') + '</svg>';
+  $('ojo').setAttribute('aria-label', oculto ? 'Mostrar montos' : 'Ocultar montos');
+}
+$('ojo').onclick = () => {
+  oculto = !oculto;
+  localStorage.setItem('oculto', oculto ? '1' : '0');
+  pintarOjo(); pintar();
+};
+pintarOjo();
 $('mas').onclick = () => vista !== 'casa' ? abrir() : sesion ? abrirCasa() : $('email').focus();
 document.querySelectorAll('dialog').forEach(h => h.addEventListener('cancel', e => { e.preventDefault(); cerrar(h.id); }));
 $('cancelar').onclick = () => cerrar();
