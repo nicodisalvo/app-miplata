@@ -3,7 +3,7 @@ const API_KEY = 'AIzaSyDw9kYup0eLtP-l3wk_bpmJz1ha5lTURic';
 const BASE = 'projects/smart-wallet-2bbc4/databases/(default)/documents';
 const URL_DB = 'https://firestore.googleapis.com/v1/' + BASE;
 const SOCIOS = {
-  Zrma38VyKpe4kNLJqOYkXCDl9pI3: {nombre: 'Nico', color: '#176b4a', fondo: '#e2f3e8'},
+  Zrma38VyKpe4kNLJqOYkXCDl9pI3: {nombre: 'Nico', color: '#8a6100', fondo: '#fff1b8'},
   RWzpkHeXQxdCy0HAyj9Gnvs5ohg1: {nombre: 'Luli', color: '#6b45a8', fondo: '#efe8fb'}
 };
 const CATS_BASE = ['Supermercado', 'Farmacia', 'Servicios', 'Alquiler', 'Otros'];
@@ -14,6 +14,7 @@ let sesion = leer('casaSesion', null);
 let meses = leer('casaCache', {});
 let pendientes = leer('casaPend', []);
 let catsExtra = leer('casaCats', []);
+let conf = leer('casaConf', {agregadas: [], borradas: [], nombres: {}});
 let token = null, vence = 0, ocupado = false, repetir = false, estado = '';
 let editCasa = null, catCasa = CATS_BASE[0], movsAbiertos = false, mesPedido = '';
 const abiertasCasa = new Set();
@@ -82,7 +83,11 @@ async function traer(m) {
   }})});
   meses[m] = r.filter(x => x.document).map(x => deDoc(x.document));
   const c = await pedir(URL_DB + '/casacats?pageSize=100', {headers: await cabeceras()});
-  catsExtra = (c.documents || []).map(deDoc).map(x => x.nombre);
+  const docs = (c.documents || []).map(deDoc);
+  catsExtra = docs.filter(x => x.id !== 'config').map(x => x.nombre);
+  const guardada = docs.find(x => x.id === 'config');
+  if (guardada) conf = JSON.parse(guardada.json);
+  escribir('casaConf', conf);
   escribir('casaCache', meses);
   escribir('casaCats', catsExtra);
 }
@@ -106,8 +111,8 @@ async function sincronizar() {
 }
 
 function salir() {
-  sesion = null; token = null; meses = {}; pendientes = []; catsExtra = [];
-  ['casaSesion', 'casaCache', 'casaPend', 'casaCats'].forEach(k => localStorage.removeItem(k));
+  sesion = null; token = null; meses = {}; pendientes = []; catsExtra = []; conf = {agregadas: [], borradas: [], nombres: {}};
+  ['casaSesion', 'casaCache', 'casaPend', 'casaCats', 'casaConf'].forEach(k => localStorage.removeItem(k));
   pintarCasa();
 }
 
@@ -118,15 +123,43 @@ function gastosDelMes(m) {
     o.datos ? mapa.set(o.id, {id: o.id, ...o.datos}) : mapa.delete(o.id));
   return porFecha([...mapa.values()].filter(x => x.fecha.startsWith(m)));
 }
-const categoriasCasa = () => [...new Set([...CATS_BASE, ...catsExtra,
-  ...pendientes.filter(o => o.col === 'casacats').map(o => o.datos.nombre)])];
+// La configuración de categorías se comparte entera; lo pendiente de enviar tiene prioridad.
+function configActual() {
+  const op = pendientes.find(o => o.col === 'casacats' && o.id === 'config');
+  return op ? JSON.parse(op.datos.json) : conf;
+}
+const todasLasCats = () => [...new Set([...CATS_BASE, ...catsExtra, ...configActual().agregadas,
+  ...pendientes.filter(o => o.col === 'casacats' && o.datos.nombre).map(o => o.datos.nombre)])];
+const categoriasCasa = () => todasLasCats().filter(id => !configActual().borradas.includes(id));
+const nombreCat = id => configActual().nombres[id] || id;
+const existeNombre = (n, menos) => categoriasCasa().some(id => id !== menos && nombreCat(id).toLowerCase() === n.toLowerCase());
+function cambiarCats(cambio) {
+  const c = JSON.parse(JSON.stringify(configActual()));
+  cambio(c);
+  conf = c;
+  escribir('casaConf', conf);
+  encolar({col: 'casacats', id: 'config', datos: {json: JSON.stringify(c)}});
+  pintarCasa(); sincronizar();
+}
+function editarCat(id) {
+  const nuevo = prompt('Nuevo nombre de la categoría', nombreCat(id))?.trim();
+  if (!nuevo) return;
+  if (existeNombre(nuevo, id)) return alert('Ya existe una categoría con ese nombre.');
+  abiertasCasa.delete(id);
+  cambiarCats(c => c.nombres[id] = nuevo);
+}
+function borrarCat(id) {
+  if (!confirm('¿Borrar la categoría ' + nombreCat(id) + '? Los gastos ya cargados no se borran.')) return;
+  abiertasCasa.delete(id);
+  cambiarCats(c => c.borradas.push(id));
+}
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 function filaCasa(x) {
   const socio = SOCIOS[x.uid] || {nombre: '?', color: '#555', fondo: '#eee'};
   const mio = x.uid === sesion.uid;
-  const b = el(mio ? 'button' : 'div', 'f'), medio = el('span', 'medio', x.nota || x.cat);
-  const quien = el('small', '', ' · ' + x.cat + ' · ' + corta(x.fecha));
+  const b = el(mio ? 'button' : 'div', 'f'), medio = el('span', 'medio', x.nota || nombreCat(x.cat));
+  const quien = el('small', '', ' · ' + nombreCat(x.cat) + ' · ' + corta(x.fecha));
   const nombre = el('b', '', socio.nombre);
   nombre.style.color = socio.color;
   quien.prepend(nombre);
@@ -167,12 +200,12 @@ function pintarCasa() {
   const nombres = [...new Set([...categoriasCasa(), ...gastos.map(x => x.cat)])];
   $('catsCasa').replaceChildren(...nombres.map(n => {
     const items = gastos.filter(x => x.cat === n), usado = suma(items);
-    const caja = el('div'), b = el('button', 'f'), medio = el('span', 'medio', n);
+    const caja = el('div'), b = el('button', 'f'), medio = el('span', 'medio', nombreCat(n));
     const barra = el('span', 'barra'), r = el('i');
     caja.dataset.cat = n;
     r.style.width = 100 * usado / (total || 1) + '%';
     barra.append(r); medio.append(barra);
-    b.append(el('span', 'i', n[0].toUpperCase()), medio, el('span', '', plata(usado)));
+    b.append(el('span', 'i', nombreCat(n)[0].toUpperCase()), medio, el('span', '', plata(usado)));
     b.onclick = () => desplegar(abiertasCasa.has(n),
       () => { abiertasCasa.add(n); pintarCasa(); },
       () => { abiertasCasa.delete(n); pintarCasa(); },
@@ -182,6 +215,13 @@ function pintarCasa() {
       const dentro = el('div', 'items');
       dentro.append(...items.map(filaCasa));
       if (!items.length) dentro.append(el('small', '', 'Sin gastos este mes.'));
+      if (categoriasCasa().includes(n)) {
+        const ed = el('button', 'link', 'Editar nombre'), bo = el('button', 'link rojo', 'Borrar categoría');
+        ed.onclick = () => editarCat(n);
+        bo.onclick = () => borrarCat(n);
+        bo.style.marginLeft = '24px';
+        dentro.append(el('br'), ed, bo);
+      }
       caja.append(dentro);
     }
     return caja;
@@ -196,12 +236,12 @@ function pintarCasa() {
 
 function hojaCasa() {
   const nombres = categoriasCasa();
-  if (!nombres.includes(catCasa)) nombres.push(catCasa);
-  chips('chipsCasa', nombres.map(n => [n, n]), catCasa, v => { catCasa = v; hojaCasa(); });
+  if (catCasa && !nombres.includes(catCasa)) nombres.push(catCasa);
+  chips('chipsCasa', nombres.map(n => [n, nombreCat(n)]), catCasa, v => { catCasa = v; hojaCasa(); });
 }
 function abrirCasa(x) {
   editCasa = x || null;
-  catCasa = x ? x.cat : CATS_BASE[0];
+  catCasa = x ? x.cat : categoriasCasa()[0] || '';
   $('montoCasa').value = x ? x.monto.toLocaleString('es-AR') : '';
   $('notaCasa').value = x ? x.nota : '';
   const esteMes = clave() === hoy.getFullYear() + '-' + dos(hoy.getMonth() + 1);
@@ -220,6 +260,7 @@ $('fCasa').onsubmit = e => {
   e.preventDefault();
   const monto = numero($('montoCasa').value);
   if (!monto) return alert('Ingresá un monto válido.');
+  if (!catCasa) return alert('Creá una categoría primero.');
   const datos = {uid: sesion.uid, monto, cat: catCasa, nota: $('notaCasa').value.trim(), fecha: $('fechaCasa').value};
   encolar({col: 'casa', id: editCasa ? editCasa.id : nuevoId(), datos});
   ver = new Date(datos.fecha.slice(0, 7) + '-01T00:00');
@@ -237,11 +278,10 @@ $('nuevaCasa').onclick = () => { $('fCatCasa').hidden = !$('fCatCasa').hidden; e
 $('fCatCasa').onsubmit = e => {
   e.preventDefault();
   const nombre = $('nombreCasa').value.trim();
-  if (!nombre || categoriasCasa().some(n => n.toLowerCase() === nombre.toLowerCase())) return alert('Esa categoría ya existe o está vacía.');
-  encolar({col: 'casacats', id: nuevoId(), datos: {nombre}});
+  if (!nombre || existeNombre(nombre)) return alert('Esa categoría ya existe o está vacía.');
   $('nombreCasa').value = '';
   $('fCatCasa').hidden = true;
-  pintarCasa(); sincronizar();
+  cambiarCats(c => c.agregadas.push(todasLasCats().includes(nombre) ? nuevoId() : nombre) && (c.nombres[c.agregadas.at(-1)] = nombre));
 };
 $('verMovsCasa').onclick = () => desplegar(movsAbiertos,
   () => { movsAbiertos = true; pintarCasa(); },

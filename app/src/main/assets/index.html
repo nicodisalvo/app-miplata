@@ -258,7 +258,10 @@ function pintar() {
       if (!items.length) dentro.append(el('small', '', 'Sin gastos este mes.'));
       const x = el('button', 'link rojo', 'Borrar categoría');
       x.onclick = () => { if (confirm('¿Borrar la categoría ' + c.nombre + '?')) { d.cats.splice(d.cats.indexOf(c), 1); guardar(); } };
-      dentro.append(el('br'), x);
+      const ed = el('button', 'link', 'Editar');
+      ed.onclick = () => editarCategoria(c);
+      x.style.marginLeft = '24px';
+      dentro.append(el('br'), ed, x);
       caja.append(dentro);
     }
     return caja;
@@ -272,6 +275,17 @@ function pintar() {
   if (window.casaLista) pintarCasa();
 }
 
+function editarCategoria(c) {
+  const nombre = prompt('Nombre de la categoría', c.nombre)?.trim();
+  if (!nombre) return;
+  if (d.cats.some(o => o !== c && o.nombre.toLowerCase() === nombre.toLowerCase())) return alert('Ya existe una categoría con ese nombre.');
+  const tope = prompt('Presupuesto mensual (0 = sin presupuesto)', c.tope.toLocaleString('es-AR'));
+  d.movs.forEach(x => { if (x.cat === c.nombre) x.cat = nombre; });
+  if (abiertas.delete(c.nombre)) abiertas.add(nombre);
+  c.nombre = nombre;
+  if (tope !== null) c.tope = numero(tope);
+  guardar();
+}
 function alternar(nombre) {
   const buscar = () => [...$('cats').children][d.cats.findIndex(c => c.nombre === nombre)]?.querySelector('.items');
   const plegado = dentro => [{height: '0px', opacity: 0}, {height: dentro.scrollHeight + 'px', opacity: 1}];
