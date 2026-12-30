@@ -31,6 +31,8 @@ h3{font-size:16px;margin:24px 0 6px}
 .barra{display:block;height:6px;background:#e8eeea;border-radius:6px;margin-top:6px;overflow:hidden}
 .barra i{display:block;height:6px;background:#2e9e6f}
 .items{padding-left:50px}
+.tarjeta{background:#fff;border-radius:18px;padding:0 14px;margin-bottom:10px;box-shadow:0 1px 6px #0000000f}
+.tarjeta>.f{border:0;padding:14px 0}
 .link{color:#176b4a;font-weight:bold;padding:16px 0}
 .rojo{color:#b03a2e}
 .campo{width:100%;border:1px solid #dde3de;border-radius:14px;padding:14px;margin-bottom:10px;background:#fff}
@@ -191,6 +193,7 @@ const hoy = new Date();
 let ver = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 let vista = 'inicio', verTodos = false, editando = null, tipo = 'gasto', moneda = 'ARS', cat = '';
 const abiertas = new Set();
+const PASTELES = [['#ece6fb','#7a5cc4'],['#fdeadd','#d27a3f'],['#e0f0fc','#3d86b8'],['#fff4c7','#a98408'],['#fce4ee','#c2578a'],['#e1f4e7','#2e8f62']];
 
 const dos = n => String(n).padStart(2, '0');
 const clave = () => ver.getFullYear() + '-' + dos(ver.getMonth() + 1);
@@ -247,15 +250,19 @@ function pintar() {
   $('todos').textContent = verTodos ? 'Ver menos' : 'Ver todos (' + movs.length + ')';
 
   $('totalCat').textContent = 'Gastaste ' + mia(gas);
-  $('cats').replaceChildren(...d.cats.map(c => {
+  $('cats').replaceChildren(...d.cats.map((c, n) => {
+    const [suave, fuerte] = PASTELES[n % PASTELES.length];
     const items = de('gasto').filter(x => x.cat === c.nombre), usado = suma(items);
-    const caja = el('div'), b = el('button', 'f'), medio = el('span', 'medio', c.nombre);
+    const caja = el('div', 'tarjeta'), b = el('button', 'f'), medio = el('span', 'medio', c.nombre);
     const barra = el('span', 'barra'), r = el('i');
     r.style.width = Math.min(100, 100 * usado / (c.tope || gas || 1)) + '%';
+    r.style.background = fuerte;
     if (c.tope && usado >= c.tope * .8) r.style.background = usado > c.tope ? '#c8462f' : '#e3a21a';
     barra.append(r); medio.append(barra);
     if (c.tope) medio.append(el('small', '', 'Presupuesto ' + mia(c.tope)));
-    b.append(el('span', 'i', c.nombre[0].toUpperCase()), medio, el('span', '', mia(usado)));
+    const icono = el('span', 'i', c.nombre[0].toUpperCase());
+    icono.style.cssText = `background:${suave};color:${fuerte};border-radius:50%`;
+    b.append(icono, medio, el('span', '', mia(usado)));
     b.onclick = () => alternar(c.nombre);
     caja.append(b);
     if (abiertas.has(c.nombre)) {
