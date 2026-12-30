@@ -111,7 +111,7 @@ async function sincronizar() {
 }
 
 function salir() {
-  sesion = null; token = null; meses = {}; pendientes = []; catsExtra = []; conf = {agregadas: [], borradas: [], nombres: {}};
+  sesion = null; token = null; revelada = false; meses = {}; pendientes = []; catsExtra = []; conf = {agregadas: [], borradas: [], nombres: {}};
   ['casaSesion', 'casaCache', 'casaPend', 'casaCats', 'casaConf'].forEach(k => localStorage.removeItem(k));
   pintarCasa();
 }
@@ -180,7 +180,23 @@ function desplegar(abierto, abrir, cerrarlo, buscar) {
   else animar(dentro, marco(dentro).reverse(), 260).onfinish = cerrarlo;
 }
 
+// La pestaña Casa solo aparece con sesión iniciada (o tras 5 toques en «Sueldo del mes»).
+let revelada = false, toques = 0;
+function mostrarCasa() {
+  const visible = !!sesion || revelada;
+  $('tabCasa').hidden = $('engranaje').hidden = !visible;
+  $('tabAjustes').hidden = visible;
+  if (!visible && vista === 'casa') document.querySelector('[data-v="inicio"]').click();
+}
+$('tituloSueldo').onclick = () => {
+  if (++toques < 5 || sesion) return;
+  toques = 0; revelada = true;
+  mostrarCasa();
+  $('tabCasa').click();
+};
+
 function pintarCasa() {
+  mostrarCasa();
   $('entrar').hidden = !!sesion;
   $('panelCasa').hidden = !sesion;
   $('cuenta').hidden = !sesion;
